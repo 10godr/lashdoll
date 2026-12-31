@@ -95,6 +95,14 @@ def add_customer(data: CustomerIn, db: Db):
     return create_customer(db, data)
 
 
+@router.get("/admin/customers/{customer_id}", response_model=CustomerOut)
+def get_customer(customer_id: uuid.UUID, db: Db):
+    customer = db.get(Customer, customer_id)
+    if customer is None:
+        raise ApiError(404, "customer_not_found")
+    return customer
+
+
 @router.get("/admin/customers/{customer_id}/visits", response_model=list[VisitOut])
 def customer_visits(customer_id: uuid.UUID, db: Db):
     if db.get(Customer, customer_id) is None:

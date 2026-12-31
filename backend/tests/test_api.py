@@ -75,6 +75,7 @@ def test_unknown_card(client):
         ("post", "/api/visits/1/undo"),
         ("get", "/api/admin/customers"),
         ("post", "/api/admin/customers"),
+        ("get", f"/api/admin/customers/{uuid.uuid4()}"),
         ("get", f"/api/admin/customers/{uuid.uuid4()}/visits"),
         ("get", "/api/admin/payment-methods"),
         ("post", "/api/admin/payment-methods"),
@@ -113,6 +114,7 @@ def test_visit_cooldown_and_undo(admin, db):
     db.execute(update(VisitLog).values(timestamp=VisitLog.timestamp - timedelta(minutes=10)))
     db.commit()
     assert visit(admin, card_id).json()["customer"]["visitas_actuales"] == 2
+    assert admin.get(f"/api/admin/customers/{card_id}").json()["visitas_actuales"] == 2
     history = admin.get(f"/api/admin/customers/{card_id}/visits").json()
     assert [v["metodo"] for v in history] == ["qr_scan", "manual", "qr_scan"]
     assert history[2]["anulada_at"] is not None

@@ -18,11 +18,11 @@ def send_to_owner(subject: str, body: str) -> bool:
             return True
         log.error("Correo no enviado: falta configurar SMTP")
         return False
-    if not settings.admin_email:
-        log.error("Correo no enviado: falta ADMIN_EMAIL")
+    if not (settings.mail_from and settings.admin_email):
+        log.error("Correo no enviado: faltan MAIL_FROM o ADMIN_EMAIL")
         return False
     message = EmailMessage()
-    message["From"] = f"LashDoll <{settings.smtp_user}>"
+    message["From"] = f"LashDoll <{settings.mail_from}>"
     message["To"] = settings.admin_email
     message["Subject"] = subject
     message.set_content(body)

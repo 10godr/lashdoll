@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -26,8 +27,18 @@ class Settings(BaseSettings):
     smtp_port: int = 587
     smtp_user: str | None = None
     smtp_password: str | None = None
+    # Remitente. Su dominio tiene que estar verificado en el servicio de correo.
+    mail_from: str | None = None
     # Recibe los códigos de alta de administradores y los avisos de inicio de sesión.
     admin_email: str | None = None
+
+    @field_validator("database_url", "database_url_direct", "test_database_url")
+    @classmethod
+    def use_psycopg(cls, value: str | None) -> str | None:
+        # Supabase da la dirección como postgresql://; SQLAlchemy necesita saber el driver.
+        if value and value.startswith("postgresql://"):
+            return value.replace("postgresql://", "postgresql+psycopg://", 1)
+        return value or None
 
 
 @lru_cache

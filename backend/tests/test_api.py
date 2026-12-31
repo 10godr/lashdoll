@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, text, update
 
+from app.config import Settings
 from app.contact import parse_contact
 from app.errors import ApiError
 from app.main import app
@@ -254,3 +255,8 @@ def test_signup_reports_mail_failure(client, db, monkeypatch):
     monkeypatch.setattr("app.signup.send_to_owner", lambda *_: False)
     assert sign_up(client).json()["code"] == "email_failed"
     assert db.scalar(select(AdminSignup.id)) is None
+
+
+def test_supabase_url_is_accepted_as_copied():
+    settings = Settings(database_url="postgresql://u:p@host:6543/postgres", _env_file=None)
+    assert settings.database_url == "postgresql+psycopg://u:p@host:6543/postgres"

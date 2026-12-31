@@ -4,7 +4,7 @@ import { useLoad } from '../../lib/useLoad'
 import { Clients } from './Clients'
 import { ClientDetail } from './ClientDetail'
 import { Home } from './Home'
-import { Login } from './Login'
+import { SignIn } from './SignIn'
 import { errorMessage } from './messages'
 import { PaymentMethods } from './PaymentMethods'
 import { QrCodes, QrFull } from './QrCodes'
@@ -44,12 +44,16 @@ export default function Admin() {
   useEffect(() => {
     const previous = document.documentElement.lang
     document.documentElement.lang = 'en'
+    // Instalada desde el panel, la app abre el panel; desde una tarjeta, abre esa tarjeta.
+    const manifest = document.querySelector<HTMLLinkElement>('link[rel=manifest]')
+    manifest?.setAttribute('href', '/admin.webmanifest')
     return () => {
       document.documentElement.lang = previous
+      manifest?.setAttribute('href', '/manifest.webmanifest')
     }
   }, [])
 
-  if (error?.status === 401) return <Login onDone={reload} />
+  if (error?.status === 401) return <SignIn onDone={reload} />
   if (error && !session) {
     return (
       <div className="mx-auto max-w-xl p-5">

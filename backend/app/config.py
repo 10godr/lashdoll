@@ -22,11 +22,12 @@ class Settings(BaseSettings):
 
     visit_cooldown_seconds: int = 600
 
-    smtp_host: str = "smtp.gmail.com"
+    smtp_host: str | None = None
     smtp_port: int = 587
     smtp_user: str | None = None
-    smtp_app_password: str | None = None
-    login_alert_to: str | None = None
+    smtp_password: str | None = None
+    # Recibe los códigos de alta de administradores y los avisos de inicio de sesión.
+    admin_email: str | None = None
 
 
 @lru_cache

@@ -8,6 +8,10 @@ const MESSAGES: Record<string, string> = {
   already_registered: 'This phone or email already has a card. Search for it in Clients.',
   customer_not_found: 'This card doesn’t exist.',
   invalid_payment_link: 'That needs to be a link starting with https://',
+  invalid_email: 'Check the email address.',
+  wrong_code: 'That code isn’t right. Check the 6 numbers.',
+  code_expired: 'That code no longer works. Go back and ask for a new one.',
+  email_failed: 'We couldn’t send the code. Try again in a few minutes.',
   not_authenticated: 'You’re signed out. Reload the page to sign in.',
 }
 

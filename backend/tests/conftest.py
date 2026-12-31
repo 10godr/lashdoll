@@ -24,7 +24,7 @@ def engine():
     settings.database_url = settings.database_url_direct = settings.test_database_url
     settings.jwt_secret = "x" * 40
     settings.cookie_secure = False
-    settings.smtp_user = None
+    settings.smtp_host = None
     command.upgrade(Config(Path(__file__).parent.parent / "alembic.ini"), "head")
     get_engine.cache_clear()
     return get_engine()
@@ -35,7 +35,7 @@ def db(engine):
     with Session(engine) as session:
         session.execute(
             text(
-                "TRUNCATE admins, customers, visits_log, payment_methods, attempts "
+                "TRUNCATE admins, customers, visits_log, payment_methods, attempts, admin_signups "
                 "RESTART IDENTITY CASCADE"
             )
         )

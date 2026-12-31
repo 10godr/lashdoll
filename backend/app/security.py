@@ -22,7 +22,7 @@ DUMMY_HASH = passwords.hash("lashdoll")
 Db = Annotated[Session, Depends(get_db)]
 
 
-def _secret() -> str:
+def server_secret() -> str:
     secret = get_settings().jwt_secret
     if not secret or len(secret) < 32:
         raise RuntimeError("JWT_SECRET no está definida o es demasiado corta")
@@ -51,7 +51,7 @@ def start_session(response: Response, admin: Admin) -> None:
             "iat": now,
             "exp": now + timedelta(days=get_settings().session_days),
         },
-        _secret(),
+        server_secret(),
         algorithm="HS256",
     )
     set_cookie(response, SESSION_COOKIE, token)
@@ -60,7 +60,10 @@ def start_session(response: Response, admin: Admin) -> None:
 def require_admin(db: Db, ld_admin: Annotated[str | None, Cookie()] = None) -> Admin:
     try:
         claims = jwt.decode(
-            ld_admin or "", _secret(), algorithms=["HS256"], options={"require": ["exp", "sub"]}
+            ld_admin or "",
+            server_secret(),
+            algorithms=["HS256"],
+            options={"require": ["exp", "sub"]},
         )
         admin = db.get(Admin, int(claims["sub"]))
     except (jwt.InvalidTokenError, ValueError):
@@ -78,10 +81,16 @@ def client_ip(request: Request) -> str:
     return request.headers.get("x-real-ip") or (request.client.host if request.client else "?")
 
 
-def limit_attempts(db: Session, request: Request, action: str, limit: int, minutes: int) -> None:
-    """Registra un intento y corta con 429 si la misma IP ya hizo `limit` en la ventana."""
+def limit_attempts(
+    db: Session, request: Request | None, action: str, limit: int, minutes: int
+) -> None:
+    """Registra un intento y corta con 429 al pasar de `limit` en la ventana.
+
+    Cuenta por IP; sin `request`, cuenta los de todo el mundo juntos.
+    """
+    who = client_ip(request) if request else "*"
     clave = hmac.new(
-        _secret().encode(), f"{action}:{client_ip(request)}".encode(), hashlib.sha256
+        server_secret().encode(), f"{action}:{who}".encode(), hashlib.sha256
     ).hexdigest()
     now = datetime.now(UTC)
     db.execute(delete(Attempt).where(Attempt.created_at < now - timedelta(days=1)))

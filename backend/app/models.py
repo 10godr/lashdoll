@@ -19,6 +19,20 @@ class Admin(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
+class AdminSignup(Base):
+    """Alta de administrador pendiente de confirmar con el código del correo."""
+
+    __tablename__ = "admin_signups"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    nombre: Mapped[str]
+    email: Mapped[str]
+    password_hash: Mapped[str]
+    code_hash: Mapped[str]
+    tries: Mapped[int] = mapped_column(server_default=text("0"))
+    expires_at: Mapped[datetime]
+
+
 class Customer(Base):
     __tablename__ = "customers"
     __table_args__ = (

@@ -1,14 +1,17 @@
+import re
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import select, text, update
 
 from app.contact import parse_contact
 from app.errors import ApiError
+from app.main import app
 from app.manage_admin import save_admin
-from app.models import Customer, VisitLog
+from app.models import AdminSignup, Customer, VisitLog
 from tests.conftest import PASSWORD
 
 
@@ -181,3 +184,73 @@ def test_rls_enabled_on_every_table(db):
         )
     ).all()
     assert open_tables == []
+
+
+@pytest.fixture
+def inbox(monkeypatch):
+    sent = []
+    monkeypatch.setattr("app.signup.send_to_owner", lambda *mail: sent.append(mail) or True)
+    return sent
+
+
+def sign_up(client, email="nueva@example.com", password="otra-clave-larga"):
+    data = {"nombre": "Nueva", "email": email, "password": password}
+    return client.post("/api/auth/signup", json=data)
+
+
+def confirm(client, signup_id, code):
+    body = {"signup_id": signup_id, "code": code}
+    return client.post("/api/auth/signup/confirm", json=body)
+
+
+def code_in(mail):
+    return re.search(r"Código: (\d{6})", mail[1])[1]
+
+
+def test_signup_needs_the_emailed_code(client, inbox):
+    signup_id = sign_up(client).json()["signup_id"]
+    code = code_in(inbox[0])
+    login = {"email": "nueva@example.com", "password": "otra-clave-larga"}
+    assert client.post("/api/auth/login", json=login).status_code == 401
+    wrong = "000000" if code != "000000" else "111111"
+    assert confirm(client, signup_id, wrong).json()["code"] == "wrong_code"
+    assert client.get("/api/auth/me").status_code == 401
+    assert confirm(client, signup_id, code).status_code == 200
+    assert client.get("/api/auth/me").json()["email"] == "nueva@example.com"
+    assert confirm(client, signup_id, code).status_code == 410
+    assert client.post("/api/auth/login", json=login).status_code == 200
+
+
+def test_signup_code_dies_after_five_wrong_tries(client, inbox):
+    signup_id = sign_up(client).json()["signup_id"]
+    code = code_in(inbox[0])
+    wrong = "000000" if code != "000000" else "111111"
+    assert [confirm(client, signup_id, wrong).status_code for _ in range(5)] == [422] * 5
+    assert confirm(client, signup_id, code).status_code == 410
+
+
+def test_signup_code_expires(client, inbox, db):
+    signup_id = sign_up(client).json()["signup_id"]
+    db.execute(update(AdminSignup).values(expires_at=AdminSignup.expires_at - timedelta(hours=1)))
+    db.commit()
+    assert confirm(client, signup_id, code_in(inbox[0])).status_code == 410
+
+
+def test_signup_resets_password_and_closes_sessions(admin, inbox):
+    other = TestClient(app)
+    signup_id = sign_up(other, "KARLA@example.com").json()["signup_id"]
+    assert admin.get("/api/auth/me").status_code == 200
+    assert confirm(other, signup_id, code_in(inbox[0])).status_code == 200
+    assert admin.get("/api/auth/me").status_code == 401
+
+
+def test_signup_limit_and_validation(client, inbox, monkeypatch):
+    assert sign_up(client, password="corta").status_code == 422
+    assert sign_up(client, email="3055550101").json()["code"] == "invalid_email"
+    assert [sign_up(client).status_code for _ in range(6)] == [202] * 5 + [429]
+
+
+def test_signup_reports_mail_failure(client, db, monkeypatch):
+    monkeypatch.setattr("app.signup.send_to_owner", lambda *_: False)
+    assert sign_up(client).json()["code"] == "email_failed"
+    assert db.scalar(select(AdminSignup.id)) is None

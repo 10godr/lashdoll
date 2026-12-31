@@ -40,7 +40,9 @@ npm run dev
 
 ## Cuentas del panel
 
-Crea una cuenta o cambia su contraseña. Cambiarla cierra todas sus sesiones, útil si se pierde un teléfono:
+Se crean desde `/admin`, en "Create account or reset password". El código de confirmación llega a `ADMIN_EMAIL`. Con un correo que ya tiene cuenta, cambia su contraseña y cierra todas sus sesiones, útil si se pierde un teléfono.
+
+También se puede hacer por consola, sin código:
 
 ```powershell
 cd backend

@@ -1,1 +1,141 @@
 @import "tailwindcss";
+
+/* Colores medidos en el logo: rubor, rosa, oro rosa y el negro cálido de las pestañas. */
+@theme {
+  --font-sans: "Outfit Variable", system-ui, sans-serif;
+  --color-blush: #fdf0f1;
+  --color-petal: #f8dadd;
+  --color-rose: #b23a55;
+  --color-rose-deep: #8f2a42;
+  --color-ink: #2b1419;
+  --color-ink-soft: #76535a;
+  --radius-card: 1.75rem;
+  --radius-field: 0.875rem;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-blush);
+    color: var(--color-ink);
+    accent-color: var(--color-rose);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+  }
+  ::selection {
+    background: var(--color-petal);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-rose);
+    outline-offset: 3px;
+  }
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-13 items-center justify-center rounded-full px-6 text-center text-lg font-medium;
+    transition:
+      transform 160ms var(--ease-out),
+      background-color 160ms ease;
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn:disabled {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+  .btn-primary {
+    @apply bg-rose text-white;
+  }
+  .btn-quiet {
+    @apply bg-petal text-ink;
+  }
+  .btn-small {
+    @apply min-h-11 px-4 text-base;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover {
+      background: var(--color-rose-deep);
+    }
+    .btn-quiet:hover {
+      background: #f3cbd0;
+    }
+  }
+  .field {
+    /* 16px o más: por debajo, Safari hace zoom al enfocar. */
+    @apply min-h-13 w-full rounded-field border border-[#b98a92] bg-white px-4 text-lg text-ink caret-rose placeholder:text-ink-soft;
+  }
+  .link {
+    @apply inline-flex min-h-11 items-center text-rose underline decoration-1 underline-offset-4;
+  }
+  .card {
+    @apply rounded-card bg-white shadow-[0_12px_32px_-16px_rgb(143_42_66/0.35)];
+  }
+  .skeleton {
+    @apply rounded-field bg-petal;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+}
+
+/* Cada pestaña se dibuja desde el párpado hacia la punta. */
+.lash {
+  stroke-dasharray: 1;
+  animation: lash-grow 520ms var(--ease-out) backwards;
+}
+@keyframes lash-grow {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* Confirmación de visita: el rosa se abre desde el centro del escáner. */
+.celebrate {
+  animation: celebrate-open 420ms var(--ease-out);
+}
+@keyframes celebrate-open {
+  from {
+    clip-path: circle(12% at 50% 45%);
+  }
+  to {
+    clip-path: circle(120% at 50% 45%);
+  }
+}
+.count-pop {
+  animation: count-pop 480ms var(--ease-out) 120ms backwards;
+}
+@keyframes count-pop {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lash,
+  .count-pop,
+  .celebrate,
+  .skeleton {
+    animation: fade 200ms ease;
+  }
+  .btn:active {
+    transform: none;
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
